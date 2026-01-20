@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>秦小农 - 智慧农业</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#38ff14",
+                        "electric-blue": "#00D1FF",
+                        "background-light": "#f6f8f5",
+                        "background-dark": "#0a0f08",
+                    },
+                    fontFamily: {
+                        "display": ["Space Grotesk", "Noto Sans SC", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "1rem",
+                        "lg": "2rem",
+                        "xl": "3rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        .cyber-glass, .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(56, 255, 20, 0.4);
+        }
+        .blue-glow {
+            box-shadow: 0 0 20px rgba(0, 209, 255, 0.2);
+        }
+        .pulse-animation {
+            box-shadow: 0 0 0 0 rgba(56, 255, 20, 0.7);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(56, 255, 20, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(56, 255, 20, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 255, 20, 0); }
+        }
+        .cyber-grid {
+            background-image: 
+                linear-gradient(to right, rgba(0, 209, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 209, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        body {
+            min-height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+        }
+        #root {
+            min-height: 100dvh;
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://esm.sh/@google/genai@^1.37.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display antialiased text-white">
+    <div id="root"></div>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

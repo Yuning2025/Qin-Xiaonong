@@ -1,0 +1,8 @@
+{
+  "name": "秦小农 - 智慧农业诊断系统",
+  "description": "基于AI驱动的智慧农业平台，提供作物病虫害智能诊病、专家系统及农业科技支持。",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ]
+}
