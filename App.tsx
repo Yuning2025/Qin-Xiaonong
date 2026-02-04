@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Layout } from './components/Layout';
 import { Welcome } from './views/Welcome';
 import { Login } from './views/Login';
@@ -22,14 +22,30 @@ const App: React.FC = () => {
   const [assistantInitialMsg, setAssistantInitialMsg] = useState<string | undefined>();
 
   const handleStart = () => setView('login');
+  const storageKey = 'qxn_user_session';
+  const sessionTtlMs = 1 * 60 * 1000;
+  const lastActivityRef = useRef(0);
   
   const handleLogin = (email: string) => {
     setUserEmail(email);
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ email, timestamp: Date.now() })
+      );
+    } catch {
+      // ignore storage errors
+    }
     setView('dashboard');
   };
 
   const handleLogout = () => {
     setUserEmail(null);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // ignore storage errors
+    }
     setSelectedCrop(null);
     setChatSessions([]);
     setActiveSession(null);
@@ -67,6 +83,51 @@ const App: React.FC = () => {
       });
   }, [userEmail]);
 
+  useEffect(() => {
+    if (!userEmail) return;
+    const bumpSession = () => {
+      const now = Date.now();
+      if (now - lastActivityRef.current < 5000) return;
+      lastActivityRef.current = now;
+      try {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({ email: userEmail, timestamp: now })
+        );
+      } catch {
+        // ignore storage errors
+      }
+    };
+    const handler = () => bumpSession();
+    window.addEventListener('click', handler);
+    window.addEventListener('keydown', handler);
+    window.addEventListener('touchstart', handler);
+    window.addEventListener('scroll', handler, { passive: true });
+    return () => {
+      window.removeEventListener('click', handler);
+      window.removeEventListener('keydown', handler);
+      window.removeEventListener('touchstart', handler);
+      window.removeEventListener('scroll', handler);
+    };
+  }, [userEmail]);
+
+  useEffect(() => {
+    try {
+      const storedSession = localStorage.getItem(storageKey);
+      if (!storedSession) return;
+      const parsed = JSON.parse(storedSession) as { email?: string; timestamp?: number };
+      if (!parsed?.email || !parsed?.timestamp) return;
+      if (Date.now() - parsed.timestamp > sessionTtlMs) {
+        localStorage.removeItem(storageKey);
+        return;
+      }
+      setUserEmail(parsed.email);
+      setView('dashboard');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const renderView = () => {
     switch (view) {
       case 'welcome':
@@ -83,10 +144,7 @@ const App: React.FC = () => {
         return (
           <Register
             onBack={() => setView('login')}
-            onRegistered={(email) => {
-              setUserEmail(email);
-              setView('dashboard');
-            }}
+            onRegistered={handleLogin}
           />
         );
       case 'dashboard':

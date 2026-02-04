@@ -39,6 +39,8 @@ export const Assistant: React.FC<AssistantProps> = ({
   const [aiRemaining, setAiRemaining] = useState<number | null>(null);
   const [aiLastStatus, setAiLastStatus] = useState<'success' | 'error' | null>(null);
   const streamTimerRef = useRef<number | null>(null);
+  const [ttsSupported, setTtsSupported] = useState(false);
+  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
 
   useEffect(() => {
     // Only auto-send if there's an initial message and we're NOT resuming a session
@@ -62,11 +64,38 @@ export const Assistant: React.FC<AssistantProps> = ({
       });
   }, [userEmail]);
 
+  useEffect(() => {
+    setTtsSupported(typeof window !== 'undefined' && 'speechSynthesis' in window);
+  }, []);
+
   const stopStreaming = () => {
     if (streamTimerRef.current !== null) {
       window.clearInterval(streamTimerRef.current);
       streamTimerRef.current = null;
     }
+  };
+
+  const stopSpeaking = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    setSpeakingIndex(null);
+  };
+
+  const speakText = (text: string, index: number) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (!text.trim()) return;
+    if (speakingIndex === index) {
+      stopSpeaking();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-CN';
+    utterance.rate = 1;
+    utterance.onend = () => setSpeakingIndex(null);
+    utterance.onerror = () => setSpeakingIndex(null);
+    setSpeakingIndex(index);
+    window.speechSynthesis.speak(utterance);
   };
 
   const normalizeAiText = (text: string) => {
@@ -119,6 +148,7 @@ export const Assistant: React.FC<AssistantProps> = ({
     try {
       const result = await queryGraphRag(msg, undefined, 'List of 7-12 Points');
       if (result.found && result.answer) {
+        stopSpeaking();
         streamText(result.answer, baseMessages, msg);
         return;
       }
@@ -137,6 +167,7 @@ export const Assistant: React.FC<AssistantProps> = ({
     const baseMessages = [...messages, userMsg];
     setMessages(baseMessages);
     setLoading(true);
+    stopSpeaking();
     try {
       await handleGraphRag(msg, baseMessages);
     } catch (err) {
@@ -155,6 +186,7 @@ export const Assistant: React.FC<AssistantProps> = ({
     const baseMessages = [...messages, userMsgObj];
     setMessages(baseMessages);
     setLoading(true);
+    stopSpeaking();
 
     try {
       await handleGraphRag(userMessage, baseMessages);
@@ -167,6 +199,7 @@ export const Assistant: React.FC<AssistantProps> = ({
   const handleAiConsent = async (consent: boolean) => {
     if (!pendingAi) return;
     setShowAiConsent(false);
+    stopSpeaking();
     if (!consent) {
       const finalMessages = [...pendingAi.baseMessages, { role: 'model', text: '未获得结果' }];
       setMessages(finalMessages);
@@ -310,6 +343,22 @@ export const Assistant: React.FC<AssistantProps> = ({
                   </div>
                 )}
               </div>
+
+              {msg.role === 'model' && msg.text.trim() !== '' && ttsSupported && (
+                <div className="mt-2 flex items-center gap-2 text-[10px] text-white/40">
+                  <button
+                    type="button"
+                    onClick={() => speakText(msg.text, i)}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-white/70 hover:text-white hover:border-primary/30 transition-colors"
+                    aria-pressed={speakingIndex === i}
+                  >
+                    <span className="material-symbols-outlined text-[14px]">
+                      {speakingIndex === i ? 'stop' : 'volume_up'}
+                    </span>
+                    {speakingIndex === i ? '停止播放' : '播放语音'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         ))}
